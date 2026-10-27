@@ -1,0 +1,145 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="app-card p-3 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+            <h4 class="fw-bold mb-1"><i class="bi bi-pie-chart-fill text-primary me-2"></i>Daily Sales Analytics</h4>
+            <p class="text-muted small mb-0">Track performance metrics and product margins by date</p>
+        </div>
+        <form method="GET" action="{{ url_for('analytics') }}" class="d-flex align-items-center gap-2">
+            <span class="small fw-semibold text-muted"><i class="bi bi-calendar3 me-1"></i>Date:</span>
+            <input type="date" name="date" class="form-control form-control-sm" value="{{ selected_date }}" onchange="this.form.submit()">
+        </form>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-6">
+        <div class="p-4 stat-card-sales">
+            <span class="text-white-50 text-uppercase fw-semibold small">Gross Revenue ({{ selected_date }})</span>
+            <h2 class="display-5 fw-bold mb-0 mt-1">₹{{ "%.2f"|format(total_sales) }}</h2>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="p-4 stat-card-profit">
+            <span class="text-white-50 text-uppercase fw-semibold small">Net Margin ({{ selected_date }})</span>
+            <h2 class="display-5 fw-bold mb-0 mt-1">₹{{ "%.2f"|format(total_profit) }}</h2>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Doughnut Chart Presentation -->
+    <div class="col-lg-6">
+        <div class="app-card h-100">
+            <div class="app-card-header">
+                <span><i class="bi bi-pie-chart text-secondary me-2"></i>Category Contribution</span>
+            </div>
+            <div class="p-4 d-flex justify-content-center align-items-center" style="min-height: 360px;">
+                {% if chart_values %}
+                    <div style="width: 100%; max-width: 320px;">
+                        <canvas id="categoryChart"></canvas>
+                    </div>
+                {% else %}
+                    <div class="text-center text-muted py-5">
+                        <i class="bi bi-bar-chart-line fs-1 d-block opacity-50 mb-2"></i>
+                        No sales data found for {{ selected_date }}.
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Category Contribution Table -->
+    <div class="col-lg-6">
+        <div class="app-card h-100 overflow-hidden">
+            <div class="app-card-header">
+                <span><i class="bi bi-table text-secondary me-2"></i>Category Share Breakdown</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table modern-table mb-0">
+                    <thead>
+                        <tr>
+                            <th>Category</th>
+                            <th>Total Sold</th>
+                            <th>Revenue Share</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for cat, amt in category_summary.items() %}
+                        <tr>
+                            <td class="fw-semibold">{{ cat }}</td>
+                            <td class="fw-bold">₹{{ "%.2f"|format(amt) }}</td>
+                            <td>
+                                {% set pct = (amt / total_sales * 100) if total_sales > 0 else 0 %}
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="progress flex-grow-1" style="height: 6px;">
+                                        <div class="progress-bar bg-primary" style="width: {{ pct }}%"></div>
+                                    </div>
+                                    <span class="small fw-semibold text-muted" style="min-width: 45px;">{{ "%.1f"|format(pct) }}%</span>
+                                </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="3" class="text-center py-5 text-muted">
+                                No sales registered on this date.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const labels = {{ chart_labels | tojson }};
+    const values = {{ chart_values | tojson }};
+
+    if (values.length > 0) {
+        const ctx = document.getElementById('categoryChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: labels,
+                datasets: [{
+                    data: values,
+                    backgroundColor: [
+                        '#4f46e5', '#10b981', '#f59e0b', '#ef4444',
+                        '#8b5cf6', '#06b6d4', '#ec4899', '#64748b'
+                    ],
+                    borderWidth: 2,
+                    borderColor: '#ffffff'
+                }]
+            },
+            options: {
+                cutout: '68%',
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            boxWidth: 12,
+                            padding: 15,
+                            font: { family: 'Inter', size: 12 }
+                        }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                const val = context.raw;
+                                const pct = ((val / total) * 100).toFixed(1);
+                                return ` ${context.label}: ₹${val} (${pct}%)`;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+</script>
+{% endblock %}

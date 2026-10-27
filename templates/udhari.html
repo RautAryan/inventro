@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="app-card p-3 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+            <h4 class="fw-bold mb-1"><i class="bi bi-journal-text text-warning me-2"></i>Udhari Khata</h4>
+            <p class="text-muted small mb-0">Customers who bought on credit and what they still owe</p>
+        </div>
+        <div class="text-end">
+            <span class="text-muted small">Total pending</span>
+            <div class="fs-3 fw-bold text-danger">₹{{ "%.2f"|format(total_pending) }}</div>
+        </div>
+    </div>
+</div>
+
+<div class="app-card overflow-hidden">
+    <div class="table-responsive">
+        <table class="table modern-table mb-0">
+            <thead>
+                <tr><th>Customer</th><th>WhatsApp</th><th>Pending</th><th>Receive payment</th><th></th></tr>
+            </thead>
+            <tbody>
+                {% for r in rows %}
+                <tr>
+                    <td class="fw-semibold">{{ r.c.name }}</td>
+                    <td class="font-monospace small">{{ r.c.mobile }}</td>
+                    <td class="fw-bold {{ 'text-danger' if r.balance > 0 else 'text-success' }}">₹{{ "%.2f"|format(r.balance) }}</td>
+                    <td>
+                        {% if r.balance > 0 %}
+                        <form method="POST" action="{{ url_for('udhari_pay', customer_id=r.c.id) }}" class="d-flex gap-2">
+                            <input type="number" step="0.01" min="0.01" max="{{ r.balance }}" name="amount"
+                                   value="{{ r.balance }}" class="form-control form-control-sm" style="width:110px;" required>
+                            <select name="method" class="form-select form-select-sm" style="width:95px;">
+                                <option value="cash">Cash</option>
+                                <option value="online">Online</option>
+                            </select>
+                            <button class="btn btn-sm btn-modern-primary">Received</button>
+                        </form>
+                        {% else %}<span class="text-muted small">Settled</span>{% endif %}
+                    </td>
+                    <td class="text-end">
+                        {% if r.balance > 0 %}
+                        <a class="btn btn-sm btn-outline-success" target="_blank"
+                           href="https://wa.me/91{{ r.c.mobile }}?text={{ r.wa_text }}">
+                            <i class="bi bi-whatsapp me-1"></i>Remind</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="5" class="text-center py-5 text-muted">No udhari customers yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,135 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="row g-4">
+    <!-- Stock Upload Card -->
+    <div class="col-lg-4">
+        <div class="app-card">
+            <div class="app-card-header">
+                <span><i class="bi bi-plus-circle text-primary me-2"></i>Add / Update Stock</span>
+            </div>
+            <div class="p-4">
+                <form action="{{ url_for('stock') }}" method="POST">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold text-muted">Category</label>
+                        <select id="categorySelect" name="category" class="form-select" required onchange="populateProducts()">
+                            <option value="">-- Choose Category --</option>
+                            {% for cat in catalog.keys() %}
+                                <option value="{{ cat }}">{{ cat }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold text-muted">Product</label>
+                        <select id="productSelect" name="product_name" class="form-select" required>
+                            <option value="">-- Choose Category First --</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold text-muted">Net Weight / Pack Size</label>
+                        <input type="text" name="net_weight" class="form-control" placeholder="e.g. 500g, 1kg, 250ml" required>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold text-muted">Cost Price (₹)</label>
+                            <input type="number" step="0.01" name="cost_price" class="form-control" placeholder="0.00" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold text-muted">Selling Price (₹)</label>
+                            <input type="number" step="0.01" name="selling_price" class="form-control" placeholder="0.00" required>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label small fw-semibold text-muted">Quantity</label>
+                        <input type="number" name="quantity" min="1" class="form-control" placeholder="Units count" required>
+                    </div>
+
+                    <button type="submit" class="btn btn-modern-primary w-100">
+                        <i class="bi bi-cloud-arrow-up me-1"></i> Save to Inventory
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Inventory Table Card -->
+    <div class="col-lg-8">
+        <div class="app-card overflow-hidden">
+            <div class="app-card-header">
+                <span><i class="bi bi-layers text-secondary me-2"></i>Current Stock Details</span>
+                <span class="badge bg-secondary-subtle text-secondary rounded-pill">{{ products|length }} Items</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table modern-table mb-0">
+                    <thead>
+                        <tr>
+                            <th>Item Details</th>
+                            <th>Weight</th>
+                            <th>Cost</th>
+                            <th>Selling</th>
+                            <th>Stock</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in products %}
+                        <tr>
+                            <td>
+                                <div class="fw-bold">{{ p.product_name }}</div>
+                                <div class="text-muted small">{{ p.category }}</div>
+                            </td>
+                            <td><span class="badge bg-light text-dark border">{{ p.net_weight }}</span></td>
+                            <td class="text-muted">₹{{ "%.2f"|format(p.cost_price) }}</td>
+                            <td class="fw-semibold text-dark">₹{{ "%.2f"|format(p.selling_price) }}</td>
+                            <td class="fw-bold">{{ p.quantity }}</td>
+                            <td>
+                                {% if p.quantity == 0 %}
+                                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2.5 py-1.5 rounded-pill">Out of Stock</span>
+                                {% elif p.quantity < 5 %}
+                                    <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-2.5 py-1.5 rounded-pill">Low Stock</span>
+                                {% else %}
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle px-2.5 py-1.5 rounded-pill">In Stock</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="6" class="text-center py-5 text-muted">
+                                <i class="bi bi-box2 fs-1 d-block opacity-50 mb-2"></i>
+                                Your inventory is empty. Add your first item.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const catalog = {{ catalog | tojson }};
+
+    function populateProducts() {
+        const catSelect = document.getElementById('categorySelect');
+        const prodSelect = document.getElementById('productSelect');
+        const selected = catSelect.value;
+
+        prodSelect.innerHTML = '<option value="">-- Select Product --</option>';
+
+        if (selected && catalog[selected]) {
+            catalog[selected].forEach(item => {
+                const opt = document.createElement('option');
+                opt.value = item;
+                opt.textContent = item.replace(/_/g, ' ');
+                prodSelect.appendChild(opt);
+            });
+        }
+    }
+</script>
+{% endblock %}

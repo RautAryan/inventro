@@ -1,0 +1,463 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="row g-4 mb-4">
+    <div class="col-md-6">
+        <div class="p-4 stat-card-sales">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <span class="text-white-50 text-uppercase fw-semibold small tracking-wide">Today's Gross Sales</span>
+                    <h2 class="display-5 fw-bold mb-0 mt-1">₹{{ "%.2f"|format(today_revenue) }}</h2>
+                </div>
+                <div class="p-3 bg-white bg-opacity-10 rounded-4">
+                    <i class="bi bi-currency-rupee fs-2"></i>
+                </div>
+            </div>
+            <div class="d-flex gap-3 mt-3 small text-white-50">
+                <span><i class="bi bi-cash me-1"></i>Cash ₹{{ "%.0f"|format(pay_split.cash) }}</span>
+                <span><i class="bi bi-qr-code me-1"></i>Online ₹{{ "%.0f"|format(pay_split.online) }}</span>
+                <span><i class="bi bi-journal-text me-1"></i>Udhari ₹{{ "%.0f"|format(pay_split.udhari) }}</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="p-4 stat-card-profit">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <span class="text-white-50 text-uppercase fw-semibold small tracking-wide">Today's Net Profit</span>
+                    <h2 class="display-5 fw-bold mb-0 mt-1">₹{{ "%.2f"|format(today_profit) }}</h2>
+                </div>
+                <div class="p-3 bg-white bg-opacity-10 rounded-4">
+                    <i class="bi bi-graph-up fs-2"></i>
+                </div>
+            </div>
+            <div class="mt-3 small text-white-50">
+                Money actually received today: ₹{{ "%.0f"|format(pay_split.cash + pay_split.online) }}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- LIVE CAMERA BILLING -->
+    <div class="col-lg-5">
+        <div class="app-card overflow-hidden h-100">
+            <div class="app-card-header">
+                <span><i class="bi bi-camera-video-fill text-primary me-2"></i>Live Camera Billing</span>
+                <span id="billStatusBadge" class="badge bg-secondary-subtle text-secondary rounded-pill px-3 py-2">No customer</span>
+            </div>
+
+            <div class="p-4">
+                <div id="idleView" class="text-center py-4">
+                    <i class="bi bi-person-plus fs-1 text-muted opacity-50 d-block mb-3"></i>
+                    <p class="text-muted mb-3">Press this when a new customer arrives, before placing items on the scale.</p>
+                    <button id="newBillBtn" class="btn btn-modern-primary px-4">
+                        <i class="bi bi-plus-circle me-1"></i> New Bill
+                    </button>
+                </div>
+
+                <div id="openView" class="d-none">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div>
+                            <span class="text-muted small">Bill No.</span>
+                            <div id="billNo" class="fw-bold font-monospace"></div>
+                        </div>
+                        <div class="text-end">
+                            <span class="text-muted small">Total</span>
+                            <div id="billTotal" class="fs-4 fw-bold text-primary">₹0.00</div>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive mb-3" style="max-height: 280px; overflow-y: auto;">
+                        <table class="table modern-table mb-0">
+                            <thead>
+                                <tr><th>Product</th><th>Qty</th><th class="text-end">Price</th><th></th></tr>
+                            </thead>
+                            <tbody id="billItemsBody">
+                                <tr id="emptyRow">
+                                    <td colspan="4" class="text-center py-4 text-muted small">
+                                        Waiting for items to be placed on the scale...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="d-flex gap-2 justify-content-end">
+                        <button id="cancelBillBtn" class="btn btn-outline-danger px-3">
+                            <i class="bi bi-x-circle me-1"></i> Cancel
+                        </button>
+                        <button id="generateBillBtn" class="btn btn-modern-primary px-3">
+                            <i class="bi bi-receipt me-1"></i> Generate Bill
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Live Transaction Log -->
+    <div class="col-lg-7">
+        <div class="app-card overflow-hidden">
+            <div class="app-card-header">
+                <span><i class="bi bi-clock-history text-secondary me-2"></i>Live Transaction Feed</span>
+                <span class="badge bg-light text-muted border rounded-pill">Latest 10</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table modern-table mb-0">
+                    <thead>
+                        <tr><th>ID</th><th>Product</th><th>Qty</th><th>Total</th><th>Profit</th><th>Paid</th><th>Time</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for tx in recent_txs %}
+                        <tr>
+                            <td class="font-monospace text-muted small">#{{ tx.id }}</td>
+                            <td>
+                                <div class="fw-semibold">{{ tx.product.product_name }}</div>
+                                <div class="text-muted small">{{ tx.product.category }}</div>
+                            </td>
+                            <td><span class="badge bg-light text-dark border px-2">{{ tx.quantity }}</span></td>
+                            <td class="fw-bold">₹{{ "%.2f"|format(tx.total_sales) }}</td>
+                            <td class="text-success fw-bold">+₹{{ "%.2f"|format(tx.profit) }}</td>
+                            <td>
+                                {% if tx.payment_method == 'online' %}
+                                    <span class="badge bg-info-subtle text-info-emphasis rounded-pill">Online</span>
+                                {% elif tx.payment_method == 'udhari' %}
+                                    <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill">Udhari</span>
+                                {% else %}
+                                    <span class="badge bg-success-subtle text-success rounded-pill">Cash</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-muted small">{{ tx.timestamp.strftime('%I:%M %p') }}</td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="7" class="text-center py-5 text-muted">
+                                <i class="bi bi-inbox fs-1 d-block text-muted opacity-50 mb-2"></i>
+                                No transactions recorded yet today.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============ PAYMENT MODAL ============ -->
+<div class="modal fade" id="payModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content" style="border-radius:16px;">
+      <div class="modal-header border-0 pb-0">
+        <div>
+          <h5 class="modal-title fw-bold">How is the customer paying?</h5>
+          <div class="text-muted small">Amount to collect: <span id="payAmount" class="fw-bold text-primary">₹0.00</span></div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-2 mb-3">
+          <div class="col-4"><button type="button" class="btn btn-outline-primary w-100 py-3 payMethodBtn" data-method="cash">
+              <i class="bi bi-cash-stack fs-4 d-block"></i>Cash</button></div>
+          <div class="col-4"><button type="button" class="btn btn-outline-primary w-100 py-3 payMethodBtn" data-method="online">
+              <i class="bi bi-qr-code fs-4 d-block"></i>Online</button></div>
+          <div class="col-4"><button type="button" class="btn btn-outline-primary w-100 py-3 payMethodBtn" data-method="udhari">
+              <i class="bi bi-journal-text fs-4 d-block"></i>Udhari</button></div>
+        </div>
+
+        <!-- cash -->
+        <div id="cashPane" class="d-none text-center py-3">
+          <p class="mb-0 text-muted">Collect <strong id="cashAmt"></strong> in cash from the customer.</p>
+        </div>
+
+        <!-- online / QR -->
+        <div id="onlinePane" class="d-none text-center py-2">
+          <img id="qrImg" alt="UPI QR" style="width:230px;height:230px;" class="border rounded-3 p-2 bg-white">
+          <p class="small text-muted mt-2 mb-0">Customer scans with any UPI app (PhonePe, GPay, Paytm...)<br>
+             Press confirm only after you see the payment on your phone.</p>
+        </div>
+
+        <!-- udhari -->
+        <div id="udhariPane" class="d-none">
+          <ul class="nav nav-pills nav-fill mb-3" id="udhariTabs">
+            <li class="nav-item"><button type="button" class="nav-link active" data-mode="new">New member</button></li>
+            <li class="nav-item"><button type="button" class="nav-link" data-mode="old">Old member</button></li>
+          </ul>
+
+          <div id="newMemberForm">
+            <div class="mb-2">
+              <label class="form-label small fw-semibold text-muted">Customer name</label>
+              <input id="newName" type="text" class="form-control" placeholder="e.g. Ramesh Sharma">
+            </div>
+            <div>
+              <label class="form-label small fw-semibold text-muted">WhatsApp mobile number</label>
+              <input id="newMobile" type="tel" class="form-control" placeholder="10-digit number" maxlength="10">
+            </div>
+          </div>
+
+          <div id="oldMemberForm" class="d-none">
+            <input id="custSearch" type="text" class="form-control mb-2" placeholder="Search by name or mobile...">
+            <div id="custResults" class="list-group" style="max-height:220px;overflow-y:auto;"></div>
+            <div id="custChosen" class="alert alert-success py-2 mt-2 mb-0 d-none small"></div>
+          </div>
+        </div>
+
+        <div id="payError" class="alert alert-danger py-2 mt-3 mb-0 d-none small"></div>
+      </div>
+      <div class="modal-footer border-0 pt-0">
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Back</button>
+        <button type="button" id="confirmPayBtn" class="btn btn-modern-primary" disabled>
+          <i class="bi bi-receipt me-1"></i> Confirm &amp; Generate Bill
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    const idleView = document.getElementById('idleView');
+    const openView = document.getElementById('openView');
+    const badge = document.getElementById('billStatusBadge');
+    const billNo = document.getElementById('billNo');
+    const billTotal = document.getElementById('billTotal');
+    const itemsBody = document.getElementById('billItemsBody');
+    const newBillBtn = document.getElementById('newBillBtn');
+    const generateBtn = document.getElementById('generateBillBtn');
+    const cancelBtn = document.getElementById('cancelBillBtn');
+
+    let polling = null;
+    let lastData = { open: false, items: [], total: 0 };
+
+    function render(data) {
+        lastData = data;
+        if (!data.open) {
+            idleView.classList.remove('d-none');
+            openView.classList.add('d-none');
+            badge.textContent = 'No customer';
+            badge.className = 'badge bg-secondary-subtle text-secondary rounded-pill px-3 py-2';
+            return;
+        }
+
+        idleView.classList.add('d-none');
+        openView.classList.remove('d-none');
+        badge.textContent = 'Customer at counter';
+        badge.className = 'badge bg-warning-subtle text-warning-emphasis rounded-pill px-3 py-2';
+        billNo.textContent = data.bill_no;
+        billTotal.textContent = '₹' + data.total.toFixed(2);
+
+        if (!data.items.length) {
+            itemsBody.innerHTML = '<tr id="emptyRow"><td colspan="4" class="text-center py-4 text-muted small">' +
+                'Waiting for items to be placed on the scale...</td></tr>';
+            return;
+        }
+
+        itemsBody.innerHTML = data.items.map(function (it) {
+            const name = it.product_name.replace(/_/g, ' ');
+            return '<tr>' +
+                '<td><div class="fw-semibold small">' + name + '</div>' +
+                '<div class="text-muted small">' + it.net_weight + '</div></td>' +
+                '<td>' + it.quantity + '</td>' +
+                '<td class="text-end fw-bold small">₹' + it.subtotal.toFixed(2) + '</td>' +
+                '<td class="text-end">' +
+                '<button class="btn btn-sm btn-outline-danger removeItemBtn" data-item-id="' + it.item_id + '" title="Remove">' +
+                '<i class="bi bi-x-lg"></i></button></td>' +
+                '</tr>';
+        }).join('');
+    }
+
+    function refresh() {
+        fetch('/bill/status').then(function (r) { return r.json(); }).then(render);
+    }
+
+    function startPolling() {
+        if (polling) return;
+        refresh();
+        polling = setInterval(refresh, 2000);
+    }
+
+    newBillBtn.addEventListener('click', function () {
+        fetch('/bill/new', { method: 'POST' })
+            .then(function (r) { return r.json(); })
+            .then(function (data) { render(data); startPolling(); });
+    });
+
+    cancelBtn.addEventListener('click', function () {
+        if (!confirm('Cancel this bill? Nothing will be recorded.')) return;
+        fetch('/bill/cancel', { method: 'POST' })
+            .then(function () { render({ open: false }); });
+    });
+
+    itemsBody.addEventListener('click', function (e) {
+        const btn = e.target.closest('.removeItemBtn');
+        if (!btn) return;
+        fetch('/bill/item/' + btn.dataset.itemId + '/remove', { method: 'POST' })
+            .then(function (r) { return r.json(); })
+            .then(render);
+    });
+
+    // ===================== PAYMENT MODAL =====================
+    const modalEl = document.getElementById('payModal');
+    const modal = new bootstrap.Modal(modalEl);
+    const payAmount = document.getElementById('payAmount');
+    const cashPane = document.getElementById('cashPane');
+    const onlinePane = document.getElementById('onlinePane');
+    const udhariPane = document.getElementById('udhariPane');
+    const confirmBtn = document.getElementById('confirmPayBtn');
+    const payError = document.getElementById('payError');
+    const qrImg = document.getElementById('qrImg');
+    const newMemberForm = document.getElementById('newMemberForm');
+    const oldMemberForm = document.getElementById('oldMemberForm');
+    const custSearch = document.getElementById('custSearch');
+    const custResults = document.getElementById('custResults');
+    const custChosen = document.getElementById('custChosen');
+    const newName = document.getElementById('newName');
+    const newMobile = document.getElementById('newMobile');
+
+    let method = null;          // 'cash' | 'online' | 'udhari'
+    let udhariMode = 'new';     // 'new' | 'old'
+    let chosenCustomer = null;
+    let searchTimer = null;
+
+    function showError(msg) {
+        payError.textContent = msg;
+        payError.classList.toggle('d-none', !msg);
+    }
+
+    function resetModal() {
+        method = null; udhariMode = 'new'; chosenCustomer = null;
+        document.querySelectorAll('.payMethodBtn').forEach(function (b) {
+            b.classList.remove('active', 'btn-primary'); b.classList.add('btn-outline-primary');
+        });
+        [cashPane, onlinePane, udhariPane].forEach(function (p) { p.classList.add('d-none'); });
+        document.querySelectorAll('#udhariTabs .nav-link').forEach(function (b) {
+            b.classList.toggle('active', b.dataset.mode === 'new');
+        });
+        newMemberForm.classList.remove('d-none');
+        oldMemberForm.classList.add('d-none');
+        newName.value = ''; newMobile.value = ''; custSearch.value = '';
+        custResults.innerHTML = ''; custChosen.classList.add('d-none');
+        qrImg.removeAttribute('src');
+        showError('');
+        confirmBtn.disabled = true;
+    }
+
+    function updateConfirmState() {
+        let ok = false;
+        if (method === 'cash' || method === 'online') ok = true;
+        else if (method === 'udhari') {
+            if (udhariMode === 'new') ok = newName.value.trim().length > 0 && /^\d{10}$/.test(newMobile.value.trim());
+            else ok = !!chosenCustomer;
+        }
+        confirmBtn.disabled = !ok;
+    }
+
+    generateBtn.addEventListener('click', function () {
+        if (!lastData.items || !lastData.items.length) { alert('Bill is empty - add items or cancel.'); return; }
+        resetModal();
+        payAmount.textContent = '₹' + lastData.total.toFixed(2);
+        document.getElementById('cashAmt').textContent = '₹' + lastData.total.toFixed(2);
+        modal.show();
+    });
+
+    document.querySelectorAll('.payMethodBtn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            method = btn.dataset.method;
+            showError('');
+            document.querySelectorAll('.payMethodBtn').forEach(function (b) {
+                const on = b === btn;
+                b.classList.toggle('btn-primary', on);
+                b.classList.toggle('btn-outline-primary', !on);
+            });
+            cashPane.classList.toggle('d-none', method !== 'cash');
+            onlinePane.classList.toggle('d-none', method !== 'online');
+            udhariPane.classList.toggle('d-none', method !== 'udhari');
+            if (method === 'online') qrImg.src = '/bill/qr?t=' + Date.now();   // amount comes from the server
+            if (method === 'udhari' && udhariMode === 'old') searchCustomers();
+            updateConfirmState();
+        });
+    });
+
+    document.querySelectorAll('#udhariTabs .nav-link').forEach(function (tab) {
+        tab.addEventListener('click', function () {
+            udhariMode = tab.dataset.mode;
+            document.querySelectorAll('#udhariTabs .nav-link').forEach(function (b) { b.classList.toggle('active', b === tab); });
+            newMemberForm.classList.toggle('d-none', udhariMode !== 'new');
+            oldMemberForm.classList.toggle('d-none', udhariMode !== 'old');
+            if (udhariMode === 'old') searchCustomers();
+            updateConfirmState();
+        });
+    });
+
+    function searchCustomers() {
+        fetch('/customers/search?q=' + encodeURIComponent(custSearch.value.trim()))
+            .then(function (r) { return r.json(); })
+            .then(function (rows) {
+                if (!rows.length) {
+                    custResults.innerHTML = '<div class="list-group-item text-muted small">No member found. Use "New member" tab.</div>';
+                    return;
+                }
+                custResults.innerHTML = rows.map(function (c) {
+                    return '<button type="button" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center custPick" ' +
+                        'data-id="' + c.id + '" data-name="' + c.name.replace(/"/g, '&quot;') + '" data-balance="' + c.balance + '">' +
+                        '<span><span class="fw-semibold">' + c.name + '</span><br><span class="text-muted small">' + c.mobile + '</span></span>' +
+                        '<span class="badge ' + (c.balance > 0 ? 'bg-warning-subtle text-warning-emphasis' : 'bg-success-subtle text-success') + ' rounded-pill">' +
+                        'Pending ₹' + c.balance.toFixed(0) + '</span></button>';
+                }).join('');
+            });
+    }
+
+    custSearch.addEventListener('input', function () {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(searchCustomers, 250);
+    });
+
+    custResults.addEventListener('click', function (e) {
+        const b = e.target.closest('.custPick');
+        if (!b) return;
+        chosenCustomer = { id: parseInt(b.dataset.id, 10), name: b.dataset.name };
+        custChosen.textContent = 'Selected: ' + chosenCustomer.name + ' (pending ₹' + parseFloat(b.dataset.balance).toFixed(2) + ')';
+        custChosen.classList.remove('d-none');
+        updateConfirmState();
+    });
+
+    newName.addEventListener('input', updateConfirmState);
+    newMobile.addEventListener('input', function () {
+        newMobile.value = newMobile.value.replace(/\D/g, '').slice(0, 10);
+        updateConfirmState();
+    });
+
+    confirmBtn.addEventListener('click', function () {
+        if (!method) return;
+        const payload = { payment_method: method };
+        if (method === 'udhari') {
+            if (udhariMode === 'old') payload.customer_id = chosenCustomer.id;
+            else payload.new_customer = { name: newName.value.trim(), mobile: newMobile.value.trim() };
+        }
+        confirmBtn.disabled = true;
+        fetch('/bill/generate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+            if (data.error) { showError(data.error); updateConfirmState(); return; }
+            modal.hide();
+            render({ open: false });
+            window.location.href = data.pdf_url;                          // PDF download
+            setTimeout(function () { window.location.reload(); }, 800);   // refresh feed + totals
+        })
+        .catch(function () { showError('Something went wrong. Try again.'); updateConfirmState(); });
+    });
+
+    // On page load, check whether a bill is already open (e.g. page refreshed mid-sale)
+    fetch('/bill/status').then(function (r) { return r.json(); }).then(function (data) {
+        render(data);
+        if (data.open) startPolling();
+    });
+})();
+</script>
+{% endblock %}

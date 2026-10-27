@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="row justify-content-center py-4">
+    <div class="col-md-6 col-lg-5">
+        <div class="app-card p-4 p-md-5">
+            <div class="text-center mb-4">
+                <h3 class="fw-bold mb-1">Join Inventro</h3>
+                <p class="text-muted small">Register your store to manage inventory and sales</p>
+            </div>
+            <form action="{{ url_for('signup') }}" method="POST">
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold text-muted">First Name</label>
+                        <input type="text" name="first_name" class="form-control" required>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold text-muted">Last Name</label>
+                        <input type="text" name="last_name" class="form-control" required>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold text-muted">Shop Name</label>
+                    <input type="text" name="shop_name" class="form-control" placeholder="e.g. Balaji Provision Store" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold text-muted">Mobile Number (Login ID)</label>
+                    <input type="tel" name="mobile" class="form-control" placeholder="10-digit mobile number" pattern="[0-9]{10}" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold text-muted">Email Address</label>
+                    <input type="email" name="email" class="form-control" placeholder="shopkeeper@example.com" required>
+                </div>
+                <div class="mb-4">
+                    <label class="form-label small fw-semibold text-muted">Password</label>
+                    <input type="password" name="password" class="form-control" placeholder="At least 6 characters" minlength="6" required>
+                </div>
+                <button type="submit" class="btn btn-modern-primary w-100 py-2.5">Create Store Account</button>
+            </form>
+            <p class="text-center mt-4 small text-muted mb-0">
+                Already registered? <a href="{{ url_for('login') }}" class="text-primary text-decoration-none fw-semibold">Sign in here</a>
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}
