@@ -1,5 +1,69 @@
 {% extends 'base.html' %}
 {% block content %}
+
+<!-- Inventro AI Floating Button -->
+<button id="aiChatToggle"
+        class="ai-floating-button"
+        type="button"
+        title="Chat with Inventro AI">
+    <i class="bi bi-robot"></i>
+</button>
+
+<!-- Inventro AI Chat Window -->
+
+<!-- Inventro AI Chatbot -->
+<div id="aiChatWindow" class="ai-chat-window d-none">
+
+    <div class="ai-chat-header">
+        <div>
+            <i class="bi bi-robot me-2"></i>
+            <strong>Inventro AI</strong>
+            <div class="small">Your AI business assistant</div>
+        </div>
+
+        <div class="d-flex align-items-center gap-2">
+
+            <!-- Maximize / Minimize Button -->
+            <button id="aiChatResize"
+                    type="button"
+                    title="Expand chatbot"
+                    aria-label="Expand chatbot">
+                <i class="bi bi-arrows-angle-expand"></i>
+            </button>
+
+            <!-- Close Button -->
+            <button id="aiChatClose" type="button" title="Close chatbot">
+                <i class="bi bi-x-lg"></i>
+            </button>
+
+        </div>
+    </div>
+
+    <div id="aiChatMessages" class="ai-chat-messages">
+        <div class="ai-message ai-bot-message">
+            Hello! Ask me about your shop's sales, profit,
+            top-selling products or inventory.
+        </div>
+    </div>
+
+    <form id="aiChatForm" class="ai-chat-input-area">
+        <input type="text"
+               id="aiChatInput"
+               placeholder="Ask about your business..."
+               maxlength="1000"
+               autocomplete="off"
+               required>
+
+        <button type="submit" id="aiChatSend">
+            <i class="bi bi-send-fill"></i>
+        </button>
+    </form>
+
+</div>
+<!-- End Inventro AI -->
+
+<!-- End Inventro AI -->
+
 <div class="row g-4 mb-4">
     <div class="col-md-6">
         <div class="p-4 stat-card-sales">
@@ -144,78 +208,175 @@
     </div>
 </div>
 
+
 <!-- ============ PAYMENT MODAL ============ -->
 <div class="modal fade" id="payModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content" style="border-radius:16px;">
+
       <div class="modal-header border-0 pb-0">
         <div>
-          <h5 class="modal-title fw-bold">How is the customer paying?</h5>
-          <div class="text-muted small">Amount to collect: <span id="payAmount" class="fw-bold text-primary">₹0.00</span></div>
+          <h5 class="modal-title fw-bold">Generate Bill</h5>
+          <div class="text-muted small">
+            Bill amount:
+            <span id="payAmount" class="fw-bold text-primary">₹0.00</span>
+          </div>
         </div>
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
+
       <div class="modal-body">
+
+        <!-- PAYMENT METHOD -->
+        <label class="form-label small fw-semibold text-muted">PAYMENT METHOD</label>
+
         <div class="row g-2 mb-3">
-          <div class="col-4"><button type="button" class="btn btn-outline-primary w-100 py-3 payMethodBtn" data-method="cash">
-              <i class="bi bi-cash-stack fs-4 d-block"></i>Cash</button></div>
-          <div class="col-4"><button type="button" class="btn btn-outline-primary w-100 py-3 payMethodBtn" data-method="online">
-              <i class="bi bi-qr-code fs-4 d-block"></i>Online</button></div>
-          <div class="col-4"><button type="button" class="btn btn-outline-primary w-100 py-3 payMethodBtn" data-method="udhari">
-              <i class="bi bi-journal-text fs-4 d-block"></i>Udhari</button></div>
+          <div class="col-4">
+            <button type="button" class="btn btn-outline-primary w-100 py-3 payMethodBtn" data-method="cash">
+              <i class="bi bi-cash-stack fs-4 d-block"></i>
+              Cash
+            </button>
+          </div>
+
+          <div class="col-4">
+            <button type="button" class="btn btn-outline-primary w-100 py-3 payMethodBtn" data-method="online">
+              <i class="bi bi-qr-code fs-4 d-block"></i>
+              Online
+            </button>
+          </div>
+
+          <div class="col-4">
+            <button type="button" class="btn btn-outline-primary w-100 py-3 payMethodBtn" data-method="udhari">
+              <i class="bi bi-journal-text fs-4 d-block"></i>
+              Udhari
+            </button>
+          </div>
         </div>
 
-        <!-- cash -->
-        <div id="cashPane" class="d-none text-center py-3">
-          <p class="mb-0 text-muted">Collect <strong id="cashAmt"></strong> in cash from the customer.</p>
+        <div id="cashPane" class="d-none text-center py-2">
+          <p class="text-muted mb-0">
+            Collect <strong id="cashAmt"></strong> in cash.
+          </p>
         </div>
 
-        <!-- online / QR -->
         <div id="onlinePane" class="d-none text-center py-2">
-          <img id="qrImg" alt="UPI QR" style="width:230px;height:230px;" class="border rounded-3 p-2 bg-white">
-          <p class="small text-muted mt-2 mb-0">Customer scans with any UPI app (PhonePe, GPay, Paytm...)<br>
-             Press confirm only after you see the payment on your phone.</p>
+          <img id="qrImg" alt="UPI QR"
+               style="width:230px;height:230px;"
+               class="border rounded-3 p-2 bg-white">
+
+          <p class="small text-muted mt-2 mb-0">
+            Confirm only after verifying the payment on your phone.
+          </p>
         </div>
 
-        <!-- udhari -->
         <div id="udhariPane" class="d-none">
-          <ul class="nav nav-pills nav-fill mb-3" id="udhariTabs">
-            <li class="nav-item"><button type="button" class="nav-link active" data-mode="new">New member</button></li>
-            <li class="nav-item"><button type="button" class="nav-link" data-mode="old">Old member</button></li>
-          </ul>
-
-          <div id="newMemberForm">
-            <div class="mb-2">
-              <label class="form-label small fw-semibold text-muted">Customer name</label>
-              <input id="newName" type="text" class="form-control" placeholder="e.g. Ramesh Sharma">
-            </div>
-            <div>
-              <label class="form-label small fw-semibold text-muted">WhatsApp mobile number</label>
-              <input id="newMobile" type="tel" class="form-control" placeholder="10-digit number" maxlength="10">
-            </div>
-          </div>
-
-          <div id="oldMemberForm" class="d-none">
-            <input id="custSearch" type="text" class="form-control mb-2" placeholder="Search by name or mobile...">
-            <div id="custResults" class="list-group" style="max-height:220px;overflow-y:auto;"></div>
-            <div id="custChosen" class="alert alert-success py-2 mt-2 mb-0 d-none small"></div>
+          <div class="alert alert-warning py-2 small mb-0">
+            Udhari requires a customer. The bill amount will be added to their pending balance.
           </div>
         </div>
 
-        <div id="payError" class="alert alert-danger py-2 mt-3 mb-0 d-none small"></div>
+        <hr>
+
+        <!-- CUSTOMER DETAILS: AVAILABLE FOR ALL PAYMENT METHODS -->
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <label class="form-label fw-bold mb-0">Customer details</label>
+          <span class="badge bg-secondary-subtle text-secondary">Optional for Cash / Online</span>
+        </div>
+
+        <label for="custMobileInput" class="form-label small fw-semibold text-muted">
+          CUSTOMER MOBILE NUMBER
+        </label>
+
+        <input
+          id="custMobileInput"
+          type="tel"
+          class="form-control"
+          placeholder="Enter 10-digit mobile number"
+          maxlength="10"
+          autocomplete="off">
+
+        <div id="custResults"
+             class="list-group mt-2"
+             style="max-height:180px;overflow-y:auto;">
+        </div>
+
+        <div id="custSearchMessage" class="small text-muted mt-2">
+          Start typing a mobile number to find an existing customer.
+        </div>
+
+        <!-- NEW CUSTOMER -->
+        <div id="newCustomerFields" class="d-none mt-3">
+          <div class="alert alert-info py-2 small">
+            No existing customer found. Enter their name to add them.
+          </div>
+
+          <label for="newName" class="form-label small fw-semibold text-muted">
+            CUSTOMER NAME
+          </label>
+
+          <input
+            id="newName"
+            type="text"
+            class="form-control"
+            placeholder="Enter customer name"
+            maxlength="120">
+        </div>
+
+        <!-- SELECTED CUSTOMER -->
+        <div id="custChosen"
+             class="alert alert-success py-2 mt-3 mb-0 d-none small">
+        </div>
+
+        <button type="button"
+                id="clearCustomerBtn"
+                class="btn btn-sm btn-outline-secondary mt-2 d-none">
+          Change customer
+        </button>
+
+        <!-- WHATSAPP CONSENT -->
+        <div class="form-check mt-3">
+          <input
+            class="form-check-input"
+            type="checkbox"
+            id="whatsappConsent">
+
+          <label class="form-check-label small" for="whatsappConsent">
+            Customer agrees to receive their bill on WhatsApp.
+          </label>
+        </div>
+
+        <div class="small text-muted mt-1">
+          A mobile number alone does not mean the customer has agreed to WhatsApp messages.
+        </div>
+
+        <div id="payError"
+             class="alert alert-danger py-2 mt-3 mb-0 d-none small">
+        </div>
+
       </div>
+
       <div class="modal-footer border-0 pt-0">
-        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Back</button>
-        <button type="button" id="confirmPayBtn" class="btn btn-modern-primary" disabled>
-          <i class="bi bi-receipt me-1"></i> Confirm &amp; Generate Bill
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">
+          Back
+        </button>
+
+        <button type="button"
+                id="confirmPayBtn"
+                class="btn btn-modern-primary"
+                disabled>
+          <i class="bi bi-receipt me-1"></i>
+          Confirm &amp; Generate Bill
         </button>
       </div>
+
     </div>
   </div>
 </div>
+
 {% endblock %}
 
 {% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
 (function () {
     const idleView = document.getElementById('idleView');
@@ -298,9 +459,11 @@
             .then(render);
     });
 
+
     // ===================== PAYMENT MODAL =====================
     const modalEl = document.getElementById('payModal');
     const modal = new bootstrap.Modal(modalEl);
+
     const payAmount = document.getElementById('payAmount');
     const cashPane = document.getElementById('cashPane');
     const onlinePane = document.getElementById('onlinePane');
@@ -308,150 +471,361 @@
     const confirmBtn = document.getElementById('confirmPayBtn');
     const payError = document.getElementById('payError');
     const qrImg = document.getElementById('qrImg');
-    const newMemberForm = document.getElementById('newMemberForm');
-    const oldMemberForm = document.getElementById('oldMemberForm');
-    const custSearch = document.getElementById('custSearch');
-    const custResults = document.getElementById('custResults');
-    const custChosen = document.getElementById('custChosen');
-    const newName = document.getElementById('newName');
-    const newMobile = document.getElementById('newMobile');
 
-    let method = null;          // 'cash' | 'online' | 'udhari'
-    let udhariMode = 'new';     // 'new' | 'old'
+    const custMobileInput = document.getElementById('custMobileInput');
+    const custResults = document.getElementById('custResults');
+    const custSearchMessage = document.getElementById('custSearchMessage');
+    const newCustomerFields = document.getElementById('newCustomerFields');
+    const newName = document.getElementById('newName');
+    const custChosen = document.getElementById('custChosen');
+    const clearCustomerBtn = document.getElementById('clearCustomerBtn');
+    const whatsappConsent = document.getElementById('whatsappConsent');
+
+    let method = null;
     let chosenCustomer = null;
     let searchTimer = null;
+    let searchRequestNumber = 0;
 
-    function showError(msg) {
-        payError.textContent = msg;
-        payError.classList.toggle('d-none', !msg);
+    function showError(message) {
+        payError.textContent = message;
+        payError.classList.toggle('d-none', !message);
     }
 
-    function resetModal() {
-        method = null; udhariMode = 'new'; chosenCustomer = null;
-        document.querySelectorAll('.payMethodBtn').forEach(function (b) {
-            b.classList.remove('active', 'btn-primary'); b.classList.add('btn-outline-primary');
+    function escapeHTML(value) {
+        return String(value ?? '').replace(/[&<>"']/g, function (char) {
+            return {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            }[char];
         });
-        [cashPane, onlinePane, udhariPane].forEach(function (p) { p.classList.add('d-none'); });
-        document.querySelectorAll('#udhariTabs .nav-link').forEach(function (b) {
-            b.classList.toggle('active', b.dataset.mode === 'new');
-        });
-        newMemberForm.classList.remove('d-none');
-        oldMemberForm.classList.add('d-none');
-        newName.value = ''; newMobile.value = ''; custSearch.value = '';
-        custResults.innerHTML = ''; custChosen.classList.add('d-none');
-        qrImg.removeAttribute('src');
-        showError('');
-        confirmBtn.disabled = true;
     }
 
     function updateConfirmState() {
-        let ok = false;
-        if (method === 'cash' || method === 'online') ok = true;
-        else if (method === 'udhari') {
-            if (udhariMode === 'new') ok = newName.value.trim().length > 0 && /^\d{10}$/.test(newMobile.value.trim());
-            else ok = !!chosenCustomer;
+        confirmBtn.disabled = !method;
+    }
+
+    function clearCustomerSelection(keepMobile) {
+        chosenCustomer = null;
+
+        if (!keepMobile) {
+            custMobileInput.value = '';
         }
-        confirmBtn.disabled = !ok;
+
+        newName.value = '';
+        newCustomerFields.classList.add('d-none');
+        custChosen.classList.add('d-none');
+        clearCustomerBtn.classList.add('d-none');
+        custResults.innerHTML = '';
+        whatsappConsent.checked = false;
+
+        custSearchMessage.textContent =
+            'Start typing a mobile number to find an existing customer.';
+    }
+
+    function resetModal() {
+        method = null;
+        clearTimeout(searchTimer);
+        searchRequestNumber++;
+
+        document.querySelectorAll('.payMethodBtn').forEach(function (button) {
+            button.classList.remove('active', 'btn-primary');
+            button.classList.add('btn-outline-primary');
+        });
+
+        [cashPane, onlinePane, udhariPane].forEach(function (pane) {
+            pane.classList.add('d-none');
+        });
+
+        clearCustomerSelection(false);
+        qrImg.removeAttribute('src');
+        showError('');
+        updateConfirmState();
     }
 
     generateBtn.addEventListener('click', function () {
-        if (!lastData.items || !lastData.items.length) { alert('Bill is empty - add items or cancel.'); return; }
+        if (!lastData.items || !lastData.items.length) {
+            alert('Bill is empty - add items or cancel.');
+            return;
+        }
+
         resetModal();
+
         payAmount.textContent = '₹' + lastData.total.toFixed(2);
-        document.getElementById('cashAmt').textContent = '₹' + lastData.total.toFixed(2);
+        document.getElementById('cashAmt').textContent =
+            '₹' + lastData.total.toFixed(2);
+
         modal.show();
     });
 
-    document.querySelectorAll('.payMethodBtn').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-            method = btn.dataset.method;
+    // Select payment method
+    document.querySelectorAll('.payMethodBtn').forEach(function (button) {
+        button.addEventListener('click', function () {
+            method = button.dataset.method;
             showError('');
-            document.querySelectorAll('.payMethodBtn').forEach(function (b) {
-                const on = b === btn;
-                b.classList.toggle('btn-primary', on);
-                b.classList.toggle('btn-outline-primary', !on);
+
+            document.querySelectorAll('.payMethodBtn').forEach(function (other) {
+                const selected = other === button;
+
+                other.classList.toggle('btn-primary', selected);
+                other.classList.toggle('btn-outline-primary', !selected);
             });
+
             cashPane.classList.toggle('d-none', method !== 'cash');
             onlinePane.classList.toggle('d-none', method !== 'online');
             udhariPane.classList.toggle('d-none', method !== 'udhari');
-            if (method === 'online') qrImg.src = '/bill/qr?t=' + Date.now();   // amount comes from the server
-            if (method === 'udhari' && udhariMode === 'old') searchCustomers();
+
+            if (method === 'online') {
+                qrImg.src = '/bill/qr?t=' + Date.now();
+            }
+
             updateConfirmState();
         });
     });
 
-    document.querySelectorAll('#udhariTabs .nav-link').forEach(function (tab) {
-        tab.addEventListener('click', function () {
-            udhariMode = tab.dataset.mode;
-            document.querySelectorAll('#udhariTabs .nav-link').forEach(function (b) { b.classList.toggle('active', b === tab); });
-            newMemberForm.classList.toggle('d-none', udhariMode !== 'new');
-            oldMemberForm.classList.toggle('d-none', udhariMode !== 'old');
-            if (udhariMode === 'old') searchCustomers();
-            updateConfirmState();
-        });
-    });
-
+    // Search existing customers by mobile number
     function searchCustomers() {
-        fetch('/customers/search?q=' + encodeURIComponent(custSearch.value.trim()))
-            .then(function (r) { return r.json(); })
+        const mobile = custMobileInput.value.replace(/\D/g, '').slice(0, 10);
+        custMobileInput.value = mobile;
+
+        const requestNumber = ++searchRequestNumber;
+
+        custResults.innerHTML = '';
+        newCustomerFields.classList.add('d-none');
+
+        if (mobile.length < 3) {
+            custSearchMessage.textContent =
+                'Enter at least 3 digits to search for a customer.';
+            return;
+        }
+
+        custSearchMessage.textContent = 'Searching customers...';
+
+        fetch('/customers/search?q=' + encodeURIComponent(mobile))
+            .then(function (response) {
+                if (!response.ok) {
+                    throw new Error('Customer search failed.');
+                }
+                return response.json();
+            })
             .then(function (rows) {
-                if (!rows.length) {
-                    custResults.innerHTML = '<div class="list-group-item text-muted small">No member found. Use "New member" tab.</div>';
+                if (requestNumber !== searchRequestNumber) return;
+
+                const matches = rows.filter(function (customer) {
+                    return String(customer.mobile || '')
+                        .replace(/\D/g, '')
+                        .includes(mobile);
+                });
+
+                if (matches.length) {
+                    custSearchMessage.textContent =
+                        'Select an existing customer:';
+
+                    custResults.innerHTML = matches.map(function (customer) {
+                        return `
+                            <button type="button"
+                                    class="list-group-item list-group-item-action custPick"
+                                    data-id="${Number(customer.id)}"
+                                    data-name="${escapeHTML(customer.name)}"
+                                    data-mobile="${escapeHTML(customer.mobile)}"
+                                    data-consent="${customer.whatsapp_consent ? '1' : '0'}"
+                                    data-balance="${Number(customer.balance || 0)}">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span>
+                                        <strong>${escapeHTML(customer.name)}</strong><br>
+                                        <small class="text-muted">${escapeHTML(customer.mobile)}</small>
+                                    </span>
+                                    <span class="badge bg-light text-dark">
+                                        Pending ₹${Number(customer.balance || 0).toFixed(2)}
+                                    </span>
+                                </div>
+                            </button>
+                        `;
+                    }).join('');
+
                     return;
                 }
-                custResults.innerHTML = rows.map(function (c) {
-                    return '<button type="button" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center custPick" ' +
-                        'data-id="' + c.id + '" data-name="' + c.name.replace(/"/g, '&quot;') + '" data-balance="' + c.balance + '">' +
-                        '<span><span class="fw-semibold">' + c.name + '</span><br><span class="text-muted small">' + c.mobile + '</span></span>' +
-                        '<span class="badge ' + (c.balance > 0 ? 'bg-warning-subtle text-warning-emphasis' : 'bg-success-subtle text-success') + ' rounded-pill">' +
-                        'Pending ₹' + c.balance.toFixed(0) + '</span></button>';
-                }).join('');
+
+                custSearchMessage.textContent =
+                    'No existing customer found for this number.';
+
+                if (mobile.length === 10) {
+                    newCustomerFields.classList.remove('d-none');
+                    custSearchMessage.textContent =
+                        'New customer. Enter their name below to add them.';
+                }
+            })
+            .catch(function (error) {
+                if (requestNumber !== searchRequestNumber) return;
+
+                custSearchMessage.textContent = error.message;
             });
     }
 
-    custSearch.addEventListener('input', function () {
+    custMobileInput.addEventListener('input', function () {
         clearTimeout(searchTimer);
+        clearCustomerSelection(true);
+        showError('');
+
+        custMobileInput.value = custMobileInput.value
+            .replace(/\D/g, '')
+            .slice(0, 10);
+
         searchTimer = setTimeout(searchCustomers, 250);
     });
 
-    custResults.addEventListener('click', function (e) {
-        const b = e.target.closest('.custPick');
-        if (!b) return;
-        chosenCustomer = { id: parseInt(b.dataset.id, 10), name: b.dataset.name };
-        custChosen.textContent = 'Selected: ' + chosenCustomer.name + ' (pending ₹' + parseFloat(b.dataset.balance).toFixed(2) + ')';
+    // Select an existing customer
+    custResults.addEventListener('click', function (event) {
+        const button = event.target.closest('.custPick');
+        if (!button) return;
+
+        clearTimeout(searchTimer);
+        searchRequestNumber++;
+
+        chosenCustomer = {
+            id: Number(button.dataset.id),
+            name: button.dataset.name,
+            mobile: button.dataset.mobile,
+            whatsapp_consent: button.dataset.consent === '1'
+        };
+
+        custMobileInput.value = chosenCustomer.mobile;
+        newCustomerFields.classList.add('d-none');
+        custResults.innerHTML = '';
+
+        custChosen.textContent =
+            'Selected: ' + chosenCustomer.name +
+            ' (' + chosenCustomer.mobile + ')' +
+            ' | Pending: ₹' +
+            Number(button.dataset.balance).toFixed(2);
+
         custChosen.classList.remove('d-none');
+        clearCustomerBtn.classList.remove('d-none');
+
+        // Reflect previously saved consent; do not assume consent from the number.
+        whatsappConsent.checked = chosenCustomer.whatsapp_consent;
+
+        custSearchMessage.textContent = 'Customer selected.';
+        showError('');
         updateConfirmState();
     });
 
-    newName.addEventListener('input', updateConfirmState);
-    newMobile.addEventListener('input', function () {
-        newMobile.value = newMobile.value.replace(/\D/g, '').slice(0, 10);
+    clearCustomerBtn.addEventListener('click', function () {
+        clearCustomerSelection(true);
+        searchCustomers();
         updateConfirmState();
     });
 
+    newName.addEventListener('input', function () {
+        showError('');
+        updateConfirmState();
+    });
+
+    whatsappConsent.addEventListener('change', function () {
+        showError('');
+    });
+
+    // Confirm and generate bill
     confirmBtn.addEventListener('click', function () {
-        if (!method) return;
-        const payload = { payment_method: method };
-        if (method === 'udhari') {
-            if (udhariMode === 'old') payload.customer_id = chosenCustomer.id;
-            else payload.new_customer = { name: newName.value.trim(), mobile: newMobile.value.trim() };
+        if (!method) {
+            showError('Please select a payment method.');
+            return;
         }
+
+        const mobile = custMobileInput.value.trim();
+        const name = newName.value.trim();
+        const hasMobile = mobile.length > 0;
+        const isNewCustomer = !chosenCustomer && newCustomerFields.classList.contains('d-none') === false;
+        if (hasMobile && !chosenCustomer && !isNewCustomer && method !== null) {
+            showError('Select the matching customer from the list, or wait for the new customer option.');
+            return;
+        }
+
+        // Udhari always requires a customer.
+        if (method === 'udhari' && !chosenCustomer && !isNewCustomer) {
+            showError('Udhari requires customer details. Enter their mobile number.');
+            return;
+        }
+
+        // Do not silently ignore partially entered customer details.
+        if (hasMobile && !chosenCustomer && !/^\d{10}$/.test(mobile)) {
+            showError('Enter a valid 10-digit mobile number or clear the customer details.');
+            return;
+        }
+
+        if (isNewCustomer && !name) {
+            showError('Enter the new customer name.');
+            return;
+        }
+
+        if (whatsappConsent.checked && !chosenCustomer && !isNewCustomer) {
+            showError('Select or add a customer before recording WhatsApp consent.');
+            return;
+        }
+
+        if (whatsappConsent.checked && !hasMobile) {
+            showError('A customer mobile number is required for WhatsApp consent.');
+            return;
+        }
+
+        const payload = {
+            payment_method: method,
+            whatsapp_consent: whatsappConsent.checked
+        };
+
+        if (chosenCustomer) {
+            payload.customer_id = chosenCustomer.id;
+        } else if (isNewCustomer) {
+            payload.new_customer = {
+                name: name,
+                mobile: mobile
+            };
+        }
+
         confirmBtn.disabled = true;
+        confirmBtn.innerHTML =
+            '<span class="spinner-border spinner-border-sm me-2"></span>Generating...';
+        showError('');
+
         fetch('/bill/generate', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+                'Content-Type': 'application/json'
+            },
             body: JSON.stringify(payload)
         })
-        .then(function (r) { return r.json(); })
+        .then(function (response) {
+            return response.json().then(function (data) {
+                if (!response.ok || data.error) {
+                    throw new Error(data.error || 'Could not generate the bill.');
+                }
+                return data;
+            });
+        })
         .then(function (data) {
-            if (data.error) { showError(data.error); updateConfirmState(); return; }
+            if (!data.pdf_url) {
+                throw new Error('Bill generated, but the PDF URL was not returned.');
+            }
+
             modal.hide();
             render({ open: false });
-            window.location.href = data.pdf_url;                          // PDF download
-            setTimeout(function () { window.location.reload(); }, 800);   // refresh feed + totals
+
+            window.location.href = data.pdf_url;
+
+            setTimeout(function () {
+                window.location.reload();
+            }, 1000);
         })
-        .catch(function () { showError('Something went wrong. Try again.'); updateConfirmState(); });
+        .catch(function (error) {
+            showError(error.message);
+            confirmBtn.innerHTML =
+                '<i class="bi bi-receipt me-1"></i> Confirm & Generate Bill';
+            updateConfirmState();
+        });
     });
+
 
     // On page load, check whether a bill is already open (e.g. page refreshed mid-sale)
     fetch('/bill/status').then(function (r) { return r.json(); }).then(function (data) {
@@ -459,5 +833,240 @@
         if (data.open) startPolling();
     });
 })();
+
+
+// Inventro AI Chatbot
+(function () {
+    const chatForm = document.getElementById('aiChatForm');
+    const chatInput = document.getElementById('aiChatInput');
+    const chatMessages = document.getElementById('aiChatMessages');
+    const sendButton = document.getElementById('aiChatSend');
+
+    if (!chatForm || !chatInput || !chatMessages || !sendButton) {
+        return;
+    }
+
+    function addMessage(sender, message, isAI) {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'mb-3';
+
+        const label = document.createElement('div');
+        label.className = 'small fw-bold mb-1 ' +
+            (isAI ? 'text-primary' : 'text-secondary');
+        label.textContent = sender;
+
+        const bubble = document.createElement('div');
+        bubble.className = 'rounded-3 p-3 shadow-sm ' +
+            (isAI ? 'bg-white' : 'bg-primary text-white');
+        bubble.style.whiteSpace = 'pre-wrap';
+        bubble.textContent = message;
+
+        wrapper.appendChild(label);
+        wrapper.appendChild(bubble);
+        chatMessages.appendChild(wrapper);
+
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+
+        return bubble;
+    }
+
+// ===================== INVENTRO AI CHART RENDERER =====================
+
+let chartCounter = 0;
+
+
+function addChart(chartData) {
+    if (typeof Chart === 'undefined') {
+        console.error('Chart.js library is not loaded.');
+        return;
+    }
+
+    if (
+        !chartData ||
+        !Array.isArray(chartData.labels) ||
+        !Array.isArray(chartData.datasets)
+    ) {
+        console.error('Invalid chart data received:', chartData);
+        return;
+    }
+
+    const chartType = chartData.type || 'bar';
+    const allowedTypes = ['bar', 'line', 'pie', 'doughnut'];
+
+    if (!allowedTypes.includes(chartType)) {
+        console.error('Unsupported chart type:', chartType);
+        return;
+    }
+
+    const wrapper = document.createElement('div');
+    wrapper.className = 'mb-3';
+
+    const label = document.createElement('div');
+    label.className = 'small fw-bold mb-1 text-primary';
+    label.textContent = 'Inventro AI';
+
+    const card = document.createElement('div');
+    card.className = 'bg-white rounded-3 p-3 shadow-sm';
+
+    const heading = document.createElement('h6');
+    heading.className = 'fw-bold mb-3';
+    heading.textContent = chartData.title || 'Business Analytics';
+
+    const chartContainer = document.createElement('div');
+    chartContainer.style.position = 'relative';
+    chartContainer.style.height = '260px';
+    chartContainer.style.width = '100%';
+
+    const canvas = document.createElement('canvas');
+    canvas.id = 'inventroChart' + (++chartCounter);
+
+    chartContainer.appendChild(canvas);
+    card.appendChild(heading);
+    card.appendChild(chartContainer);
+
+    wrapper.appendChild(label);
+    wrapper.appendChild(card);
+    chatMessages.appendChild(wrapper);
+
+    const datasets = chartData.datasets.map(function (dataset) {
+        return {
+            label: dataset.label || 'Value',
+            data: dataset.data,
+            backgroundColor: dataset.backgroundColor,
+            borderColor: dataset.borderColor,
+            borderWidth: 2,
+            tension: 0.3,
+            fill: false
+        };
+    });
+
+    const options = {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                display: true,
+                position: 'bottom'
+            },
+            title: {
+                display: false
+            }
+        }
+    };
+
+    if (chartType === 'bar' || chartType === 'line') {
+        options.scales = {
+            y: {
+                beginAtZero: true
+            }
+        };
+    }
+
+    new Chart(canvas, {
+        type: chartType,
+        data: {
+            labels: chartData.labels,
+            datasets: datasets
+        },
+        options: options
+    });
+
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+
+    chatForm.addEventListener('submit', async function (event) {
+        event.preventDefault();
+
+        const message = chatInput.value.trim();
+
+        if (!message) return;
+
+        addMessage('You', message, false);
+        chatInput.value = '';
+        sendButton.disabled = true;
+
+        const loadingBubble = addMessage(
+            'Inventro AI',
+            'Thinking...',
+            true
+        );
+
+        try {
+            const response = await fetch('/api/chat', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    message: message
+                })
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.error || 'Request failed.');
+            }
+
+            loadingBubble.textContent = data.answer || '';
+
+            if (data.chart) {
+                  addChart(data.chart);
+            }
+
+        } catch (error) {
+            loadingBubble.textContent =
+                'Error: ' + error.message;
+
+        } finally {
+            sendButton.disabled = false;
+            chatInput.focus();
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+    });
+})();
+
+
+// Inventro AI Popup Controls
+const aiToggle = document.getElementById('aiChatToggle');
+const aiWindow = document.getElementById('aiChatWindow');
+const aiClose = document.getElementById('aiChatClose');
+const aiResize = document.getElementById('aiChatResize');
+
+if (aiToggle && aiWindow && aiClose && aiResize) {
+
+    // Open chatbot
+    aiToggle.addEventListener('click', function () {
+        aiWindow.classList.toggle('d-none');
+    });
+
+    // Close chatbot
+    aiClose.addEventListener('click', function () {
+        aiWindow.classList.add('d-none');
+    });
+
+    // Expand / Minimize chatbot
+    aiResize.addEventListener('click', function () {
+
+        const isLarge = aiWindow.classList.toggle('is-large');
+        const icon = aiResize.querySelector('i');
+
+        if (isLarge) {
+            icon.classList.remove('bi-arrows-angle-expand');
+            icon.classList.add('bi-arrows-angle-contract');
+
+            aiResize.title = 'Restore small size';
+            aiResize.setAttribute('aria-label', 'Restore small size');
+
+        } else {
+            icon.classList.remove('bi-arrows-angle-contract');
+            icon.classList.add('bi-arrows-angle-expand');
+
+            aiResize.title = 'Expand chatbot';
+            aiResize.setAttribute('aria-label', 'Expand chatbot');
+        }
+    });
+}
 </script>
 {% endblock %}

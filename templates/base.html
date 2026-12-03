@@ -150,6 +150,161 @@
             border-color: var(--primary-accent);
             box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.12);
         }
+
+/* =================================
+   INVENTRO AI FLOATING CHATBOT
+================================= */
+
+.ai-floating-button {
+    position: fixed;
+    bottom: 25px;
+    right: 25px;
+    width: 58px;
+    height: 58px;
+    border: none;
+    border-radius: 50%;
+    background: #0d6efd;
+    color: white;
+    font-size: 26px;
+    z-index: 1050;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.25);
+    cursor: pointer;
+    transition: transform 0.2s ease;
+}
+
+.ai-floating-button:hover {
+    transform: scale(1.08);
+}
+
+
+/* Inventro AI - Small Chat Window (Default) */
+.ai-chat-window {
+    position: fixed;
+    bottom: 95px;
+    right: 25px;
+    width: min(350px, calc(100vw - 30px));
+    height: min(450px, calc(100vh - 120px));
+    background: white;
+    border-radius: 16px;
+    box-shadow: 0 5px 25px rgba(0,0,0,0.2);
+    z-index: 1050;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transition: width 0.25s ease, height 0.25s ease;
+}
+
+/* Inventro AI - Large Chat Window */
+.ai-chat-window.is-large {
+    width: min(650px, calc(100vw - 50px));
+    height: min(78vh, 720px);
+}
+
+/* Chat Header */
+.ai-chat-header {
+    background: #0d6efd;
+    color: white;
+    padding: 15px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.ai-chat-header button {
+    background: transparent;
+    border: none;
+    color: white;
+    font-size: 20px;
+    cursor: pointer;
+}
+
+/* Chat Messages */
+.ai-chat-messages {
+    flex: 1;
+    min-height: 0;
+    padding: 15px;
+    overflow-y: auto;
+    background: #f8f9fa;
+}
+
+.ai-message {
+    padding: 10px 13px;
+    margin-bottom: 10px;
+    border-radius: 12px;
+    max-width: 90%;
+    font-size: 14px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* Mobile Responsive */
+@media (max-width: 576px) {
+    .ai-chat-window {
+        right: 12px;
+        bottom: 85px;
+        width: calc(100vw - 24px);
+    }
+
+    .ai-chat-window.is-large {
+        width: calc(100vw - 24px);
+        height: 75vh;
+    }
+}
+
+
+.ai-bot-message {
+    background: #e9ecef;
+    color: #212529;
+}
+
+.ai-user-message {
+    background: #0d6efd;
+    color: white;
+    margin-left: auto;
+}
+
+.ai-chat-input-area {
+    display: flex;
+    padding: 10px;
+    border-top: 1px solid #dee2e6;
+    gap: 8px;
+}
+
+.ai-chat-input-area input {
+    flex: 1;
+    min-width: 0;
+    border: 1px solid #ced4da;
+    border-radius: 20px;
+    padding: 9px 13px;
+    outline: none;
+}
+
+.ai-chat-input-area button {
+    width: 40px;
+    flex-shrink: 0;
+    border: none;
+    border-radius: 50%;
+    background: #0d6efd;
+    color: white;
+    cursor: pointer;
+}
+
+@media (max-width: 480px) {
+    .ai-chat-window {
+        right: 10px;
+        left: 10px;
+        width: auto;
+        bottom: 85px;
+        height: 65vh;
+    }
+
+    .ai-floating-button {
+        right: 15px;
+        bottom: 15px;
+    }
+}
+
     </style>
 </head>
 <body>
