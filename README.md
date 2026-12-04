@@ -1,186 +1,318 @@
+<div align="center">
+
 # INVENTRO
 ### The Next Generation of Smart Retail
 
-> **Transforming traditional retail into intelligent retail — one checkout at a time.**
+**Recognize. Weigh. Bill. Analyze. Ask.**
 
-Inventro is an AI-powered Smart Inventory & Billing System designed to modernize the operations of traditional retail and kirana stores. By integrating **computer vision, smart weighing technology, automated billing, inventory management, and digital payments**, Inventro simplifies the checkout experience while helping retailers make smarter business decisions.
+> *Transforming traditional retail into intelligent retail, one checkout at a time.*
 
-Instead of manually entering every product into a billing system, Inventro combines visual recognition and weight data to make retail transactions faster, smarter, and more efficient.
+<img src="docs/screenshots/hardware.jpeg" alt="Inventro hardware prototype" width="50%">
 
----
-
-<div align="center">
-
-### Recognize. Weigh. Bill. Analyze.
-
-**Making every kirana store smarter.**
+<sub>The Inventro checkout station: ESP32-CAM, load-cell scale and live LCD feedback.</sub>
 
 </div>
 
 ---
 
-## What is Inventro?
-
-Traditional retail stores often rely on manual billing, handwritten inventory records, and time-consuming stock management. These processes can lead to billing errors, inaccurate stock records, and limited visibility into daily business performance.
-
-**Inventro bridges the gap between traditional retail and intelligent automation.**
-
-It introduces a smart checkout ecosystem where a camera identifies products, a weighing scale captures weight, an intelligent decision engine processes the transaction, and the system automatically calculates the bill and updates inventory.
+Inventro is an AI-powered Smart Inventory & Billing System for kirana and traditional retail stores. A camera recognizes the product, a smart scale weighs it, a decision engine builds the bill, and **Inventro AI, a Gemini-powered assistant, lets the shopkeeper simply ask questions about their business and get answers as text or charts.**
 
 ---
 
-## Features
+## Table of Contents
+
+- [Inventro AI: the Intelligent Business Assistant](#-inventro-ai--the-intelligent-business-assistant)
+- [Smart Checkout System](#smart-checkout-system)
+- [Screenshots](#screenshots)
+- [Hardware](#hardware)
+- [System Architecture](#system-architecture)
+- [Tech Stack](#tech-stack)
+- [Project Structure](#project-structure)
+- [Getting Started](#getting-started)
+- [API Reference](#api-reference)
+- [Vision and Roadmap](#our-vision)
+
+---
+
+## 🤖 Inventro AI: the Intelligent Business Assistant
+
+> **Ask your shop a question. Get an answer, not a spreadsheet.**
+
+Most kirana owners do not have time to dig through dashboards and reports. **Inventro AI** is an integrated chatbot, available on every page through a floating chat button, that understands everyday questions and answers them using the shop's **real transaction data**.
+
+Powered by the **Google Gemini API** (Google Gen AI Python SDK) and connected to the **MySQL** database through Python business tools, Inventro AI never guesses numbers. When a question needs data, Gemini calls a registered tool, the tool queries the database, and Gemini explains the result in plain language.
+
+<table>
+<tr>
+<td width="50%" align="center">
+  <img src="docs/screenshots/ai-chart.png" alt="Inventro AI chart response"><br>
+  <sub><b>Graphical answer:</b> "Show me a chart of monthly sales"</sub>
+</td>
+<td width="50%" align="center">
+  <img src="docs/screenshots/ai-margin.png" alt="Inventro AI descriptive response"><br>
+  <sub><b>Descriptive answer:</b> "Which is the highest margin product?"</sub>
+</td>
+</tr>
+</table>
+
+### What can you ask?
+
+| Ask this | Inventro AI does this |
+|---|---|
+| *"How are my sales so far?"* | Returns total recorded sales, transaction profit and units sold |
+| *"Which are my best-selling products?"* | Ranks the top 5 products from actual sales |
+| *"What is running low on stock?"* | Lists products with 5 or fewer units left |
+| *"How did I do today?"* | Today's sales, profit, units sold and transaction count |
+| *"How is this month going?"* | Current month's sales, profit, units and transactions |
+| *"What is my stock worth?"* | Inventory cost value, potential sales value and total units |
+| *"Compare my monthly sales"* | Month-by-month comparison with the best month highlighted |
+| *"Show me a chart / graph / trend"* | Renders an interactive bar or line chart right inside the chat |
+
+### How Inventro AI works (flowchart)
+
+```mermaid
+flowchart TD
+    A(["Shopkeeper types a question in the chat widget"]) --> B["POST /api/chat"]
+    B --> C{"Logged in?"}
+    C -- No --> C1["401: Please log in to use Inventro AI"]
+    C -- Yes --> D{"Message valid?<br/>(not empty, max 1000 chars)"}
+    D -- No --> D1["400: Validation error"]
+    D -- Yes --> E["Scope everything to the<br/>logged-in shop's user_id"]
+    E --> F{"Chart requested?<br/>(chart, graph, plot, trend, visualize)"}
+
+    F -- Yes --> G["get_monthly_sales_comparison(user_id)"]
+    G --> H{"Any monthly data?"}
+    H -- No --> H1["Reply: no data available to chart"]
+    H -- Yes --> I["Build chart JSON<br/>bar chart, or line chart for 'trend'<br/>Revenue vs Transaction Profit"]
+    I --> Z
+
+    F -- No --> J["Create Gemini chat session<br/>system instruction + 7 business tools<br/>temperature 0.2"]
+    J --> K["Gemini reads the question"]
+    K --> L{"Needs shop data?"}
+    L -- Yes --> M["Gemini calls a business tool<br/>(business_tools.py)"]
+    M --> N[("MySQL via SQLAlchemy")]
+    N --> O["Structured result returned to Gemini"]
+    O --> P["Gemini writes a concise,<br/>natural-language answer"]
+    L -- No --> P
+    P --> Z["Flask returns JSON<br/>{ answer, chart? }"]
+
+    Z --> UI(["Chat widget shows the text and/or the chart"])
+    J -. "any failure" .-> X["503: Inventro AI temporarily unavailable"]
+```
+
+### Step by step
+
+1. **Ask:** the shopkeeper types a question in the Inventro AI chat widget.
+2. **Authenticate:** Flask checks the session. Only a logged-in shop owner can use the assistant, and every query is scoped to **that shop's own data**.
+3. **Validate:** empty messages and messages over 1000 characters are rejected.
+4. **Route:** if the message asks for a chart, graph, plot, trend or visualization, the backend builds a chart directly from the monthly sales records. Otherwise the question goes to Gemini.
+5. **Reason:** Gemini receives the question along with the Inventro AI system instructions and **7 registered business tools**, then decides whether shop data is needed.
+6. **Retrieve:** if it is, Gemini calls the matching Python tool in `business_tools.py`, which queries MySQL through SQLAlchemy.
+7. **Respond:** Gemini turns the tool output into a concise, practical answer. Flask returns it as JSON, and the frontend renders the text or draws the chart.
+
+### Built to be trustworthy
+
+- **No invented numbers.** The model is instructed to use tools for any shop data and to say so clearly when data is unavailable.
+- **Ranking is preserved.** The exact order returned by the tools is kept in the answer.
+- **Honest about profit.** Revenue and *transaction profit* are kept distinct. Transaction profit is not net profit, because shop overhead such as rent and salaries is not included.
+- **Low temperature (0.2)** keeps answers consistent and factual.
+- **Per-shop isolation.** Tools are bound to the authenticated `user_id`; one shop can never see another's data.
+- **Graceful failure.** Errors are logged on the server and the user sees a friendly message.
+
+### The 7 business tools
+
+| Tool function (`business_tools.py`) | Returns |
+|---|---|
+| `get_sales_summary` | Total sales, transaction profit, units sold |
+| `get_top_products` | Five best-selling products |
+| `get_low_stock` | Products with 5 or fewer units remaining |
+| `get_daily_sales` | Today's sales, profit, units, transactions |
+| `get_monthly_sales` | Current month's sales, profit, units, transactions |
+| `get_inventory_value` | Stock cost value, potential sales value, total units |
+| `get_monthly_sales_comparison` | Historical month-by-month comparison and best month |
+
+### Technical implementation
+
+| Component | Technology |
+|---|---|
+| AI Model | Google Gemini |
+| AI Integration | Google Gen AI Python SDK (`google-genai`), configured in `ai_service.py` |
+| Tool calling | Python functions registered as Gemini tools |
+| Backend | Python and Flask (`/api/chat`) |
+| Database | MySQL |
+| ORM | SQLAlchemy |
+| Business logic | Custom functions in `business_tools.py` |
+| Charts | Chart-ready JSON (type, labels, datasets) rendered by the frontend |
+
+---
+
+## Smart Checkout System
+
+Inventro AI is powered by the data that the smart checkout creates, so every sale is captured automatically.
+
+### Features
 
 <table>
 <tr>
 <td width="50%">
 
-### AI Product Recognition
-Automatically recognizes products through camera input using computer vision, reducing the need for manual product selection.
+**AI Product Recognition**
+Recognizes products through camera input using computer vision.
 
 </td>
 <td width="50%">
 
-### Smart Weighing System
-Integrates with a digital weighing scale to capture real-time product weight and calculate weight-based pricing.
-
-</td>
-</tr>
-
-<tr>
-<td width="50%">
-
-### Intelligent Decision Engine
-Combines visual detection and weight measurements to process transactions and determine when an item is ready to be billed.
-
-</td>
-<td width="50%">
-
-### Smart Billing
-Automatically calculates product prices, quantities, weights, and cart totals to generate a dynamic checkout bill.
+**Smart Weighing**
+A load-cell scale captures real-time weight to confirm the item.
 
 </td>
 </tr>
-
 <tr>
 <td width="50%">
 
-### Dynamic UPI Payments
-Generates UPI payment QR codes based on the current bill amount, making digital checkout convenient.
+**Intelligent Decision Engine**
+Combines detection and weight to decide when an item is ready to be billed.
 
 </td>
 <td width="50%">
 
-### Inventory Management
-Tracks available stock, product details, stock updates, and sales-based inventory deductions.
+**Live Smart Billing**
+Items are added to an open bill automatically; stock is only deducted when the bill is generated.
 
 </td>
 </tr>
-
 <tr>
 <td width="50%">
 
-### Khata / Udhari Management
-Maintains customer credit transactions and outstanding balances for stores supporting traditional credit-based purchases.
+**Dynamic UPI QR Payments**
+A QR code is generated from the open bill's amount, read from the database and not from the browser.
 
 </td>
 <td width="50%">
 
-### Sales Analytics
-Provides insights into daily transactions, sales performance, and inventory activity through an analytics dashboard.
+**PDF Bills**
+Printable A5 bills with item list, totals, payment method and customer details.
+
+</td>
+</tr>
+<tr>
+<td width="50%">
+
+**Inventory Management**
+Stock, cost price, selling price and automatic deduction after every bill.
+
+</td>
+<td width="50%">
+
+**Udhari / Khata**
+Credit ledger with pending balances, payment receiving and WhatsApp reminders.
+
+</td>
+</tr>
+<tr>
+<td colspan="2">
+
+**Sales Analytics**
+Daily revenue, net margin, category contribution and revenue-share breakdown for any date.
 
 </td>
 </tr>
 </table>
 
----
-
-## How Inventro Works
+### Checkout workflow
 
 ```mermaid
 flowchart TD
-    A[Customer Places Product] --> B[Camera Captures Product]
-    A --> C[Smart Scale Measures Weight]
-    B --> D[AI Product Recognition]
-    C --> E[Weight Processing]
-    D --> F[Intelligent Decision Engine]
+    A["Customer places product on the scale"] --> B["ESP32-CAM captures the product"]
+    A --> C["Load cell + HX711 measures weight"]
+    B --> D["Product recognition"]
+    C --> E["Weight processing"]
+    D --> F["Decision Engine"]
     E --> F
-    F --> G[Product & Price Calculation]
-    G --> H[Dynamic Bill Generation]
-    H --> I[UPI QR Payment]
-    H --> J[Udhari / Credit Entry]
-    I --> K[Transaction Recorded]
-    J --> K
-    K --> L[Inventory Updated]
-    K --> M[Sales Analytics Updated]
+    F --> G["Item added to the OPEN bill<br/>(stock not touched yet)"]
+    G --> H{"More items?"}
+    H -- Yes --> A
+    H -- No --> I["Cashier presses Generate Bill"]
+    I --> J{"Payment method"}
+    J -- Cash --> K["Cash"]
+    J -- Online --> L["UPI QR code"]
+    J -- Udhari --> M["Select or add customer"]
+    K --> N["Stock validated and deducted<br/>Transactions recorded"]
+    L --> N
+    M --> N
+    N --> O["PDF bill generated"]
+    N --> P["Inventory updated"]
+    N --> Q["Analytics updated"]
+    N --> R(["Data available to Inventro AI"])
 ```
 
-### The Checkout Workflow
+1. **Detect:** the camera identifies the product placed on the scale.
+2. **Weigh:** the scale confirms the weight and reports when the item is removed.
+3. **Bill:** the decision engine adds the item to the customer's open bill.
+4. **Pay:** the cashier chooses Cash, Online (UPI QR) or Udhari.
+5. **Record:** on Generate, stock is validated and deducted, and one transaction per item is stored with its cost, price and profit.
+6. **Analyze:** dashboards update instantly, and Inventro AI can answer questions about the new data.
 
-**01 — Product Detection**
-The camera captures the product placed at the checkout station and processes it through the product recognition system.
+---
 
-**02 — Weight Measurement**
-The weighing scale measures the item's weight and sends the readings to the application.
+## Screenshots
 
-**03 — Intelligent Processing**
-The decision engine combines product detection and weight information to determine the transaction details.
+### Live dashboard
+Today's gross sales (Cash / Online / Udhari), net profit, live camera billing and a real-time transaction feed.
 
-**04 — Automatic Billing**
-The system calculates the applicable price and adds the item to the customer's bill.
+<p align="center"><img src="docs/screenshots/dashboard.png" alt="Inventro live dashboard" width="90%"></p>
 
-**05 — Payment or Credit**
-The customer can complete payment through a generated UPI QR code or record the transaction under Udhari.
+### Udhari Khata
+Track credit customers, receive payments by Cash or Online, and send WhatsApp reminders in one click.
 
-**06 — Business Intelligence**
-The completed transaction updates inventory records and contributes to the store's sales analytics.
+<p align="center"><img src="docs/screenshots/udhari.png" alt="Udhari Khata" width="90%"></p>
+
+### Daily sales analytics
+Pick any date to see gross revenue, net margin, category contribution and revenue share.
+
+<p align="center"><img src="docs/screenshots/analytics.png" alt="Daily sales analytics" width="90%"></p>
+
+---
+
+## Hardware
+
+| Component | Role |
+|---|---|
+| ESP32-CAM | Captures images of the product on the scale |
+| Load cell + HX711 | Measures item weight in real time |
+| 16x2 I2C LCD (left) | Shows detected object, confidence and count (e.g. `Obj: godrej_no1_`, `Acc: 99%`, `Cnt: 1`) |
+| 16x2 I2C LCD (right) | Shows the Inventro splash and live weight (e.g. `Wt: 0.0 g`) |
+| Push button | Manual control input on the station |
+| Laptop / PC | Runs the Flask backend and web dashboard |
 
 ---
 
 ## System Architecture
 
-```text
-                  ┌─────────────────────────┐
-                  │    Camera / ESP32-CAM  │
-                  └────────────┬────────────┘
-                               │
-                               ▼
-                  ┌─────────────────────────┐
-                  │  Product Recognition    │
-                  │   Computer Vision       │
-                  └────────────┬────────────┘
-                               │
-                               │
-┌─────────────────────┐       ▼
-│ Digital Weighing    │  ┌─────────────────────┐
-│ Scale / HX711       │─▶│  Decision Engine    │
-└─────────────────────┘  └──────────┬──────────┘
-                                    │
-                                    ▼
-                          ┌─────────────────────┐
-                          │   Flask Backend     │
-                          │ Business Logic      │
-                          └──────────┬──────────┘
-                                     │
-                ┌────────────────────┼──────────────────┐
-                ▼                    ▼                  ▼
-        ┌─────────────┐     ┌──────────────┐    ┌──────────────┐
-        │ Inventory  │     │   Billing    │    │  Analytics   │
-        │ Management │     │   & UPI QR    │    │  & Khata     │
-        └─────────────┘     └──────────────┘    └──────────────┘
-                │                    │                  │
-                └────────────────────┼──────────────────┘
-                                     ▼
-                          ┌─────────────────────┐
-                          │   Database Layer    │
-                          │  Persistent Storage │
-                          └─────────────────────┘
-                                     │
-                                     ▼
-                          ┌─────────────────────┐
-                          │  Web Dashboard      │
-                          │ HTML, CSS, JS       │
-                          └─────────────────────┘
+```mermaid
+flowchart TD
+    CAM["ESP32-CAM"] --> REC["Product Recognition<br/>Cam reciver.py"]
+    SCALE["Load Cell + HX711"] --> SR["Scale receiver.py"]
+    REC --> DE["Decision engine.py"]
+    SR --> DE
+    DE --> FLASK["Flask Backend (app.py)"]
+
+    FLASK --> BILL["Billing + UPI QR + PDF"]
+    FLASK --> INV["Inventory"]
+    FLASK --> AN["Analytics"]
+    FLASK --> KH["Udhari / Khata"]
+    FLASK --> AIAPI["/api/chat"]
+
+    AIAPI --> GEM["Google Gemini<br/>ai_service.py"]
+    GEM <--> TOOLS["business_tools.py<br/>7 business tools"]
+    TOOLS --> DB
+
+    BILL --> DB[("MySQL<br/>SQLAlchemy")]
+    INV --> DB
+    AN --> DB
+    KH --> DB
+
+    FLASK --> WEB["Web Dashboard<br/>HTML, CSS, JS + Inventro AI chat"]
 ```
 
 ---
@@ -191,46 +323,51 @@ The completed transaction updates inventory records and contributes to the store
 |---|---|
 | Python | Core programming and processing |
 | Flask | Backend web framework |
-| SQLAlchemy | Database ORM and data management |
-| SQLite / Relational Database | Persistent storage |
-| HTML5 | Web page structure |
-| CSS3 | UI styling |
-| JavaScript | Frontend interactivity |
-| Jinja2 | Dynamic template rendering |
+| SQLAlchemy / Flask-SQLAlchemy | Database ORM |
+| MySQL (PyMySQL) | Persistent storage, with optional SSL for cloud databases |
+| **Google Gemini + Google Gen AI SDK** | **Inventro AI assistant with tool calling** |
 | Computer Vision | Product recognition |
-| ESP32-CAM / Camera | Image capture |
-| Digital Weighing Scale | Real-time weight input |
-| UPI | Digital payment integration |
+| ESP32-CAM, HX711 + Load Cell | Image capture and real-time weight |
+| qrcode | Dynamic UPI QR generation |
+| fpdf2 | PDF bill generation |
+| python-dotenv | Environment configuration |
+| HTML5, CSS3, JavaScript, Jinja2 | Frontend and templating |
+| UPI, WhatsApp | Payments and Udhari reminders |
 
 ---
 
 ## Project Structure
 
 ```text
-Inventro/
+inventro/
 │
-├── app.py                     # Main Flask application
-├── db.py                      # Database models and configuration
+├── app.py                  # Flask app: models, routes, billing, Udhari, analytics, /api/chat
+├── ai_service.py           # Gemini client and model configuration
+├── business_tools.py       # Business functions called by Inventro AI
+├── init_db.py              # Database initialisation
 │
-├── Cam reciver.py             # Camera communication & recognition
-├── Scale receiver.py          # Weighing scale communication
-├── Decision engine.py         # Detection and weight processing
+├── Cam reciver.py          # Camera communication & product recognition
+├── Scale receiver.py       # Weighing scale communication
+├── Decision engine.py      # Combines detection + weight, adds items to the bill
+│
+├── check_available_model.py  # Utility: list available Gemini models
+├── checking.py               # Utility / test script
 │
 ├── templates/
-│   ├── home.html
+│   ├── base.html
+│   ├── home.html           # Live dashboard + billing + Inventro AI chat
 │   ├── login.html
-│   ├── dashboard.html
-│   ├── analytics.html
-│   ├── inventory.html
+│   ├── signup.html
 │   ├── stock.html
-│   └── udhari.html
+│   ├── analytics.html
+│   ├── udhari.html
+│   └── profile.html
 │
 ├── static/
-│   ├── css/
-│   ├── js/
-│   └── images/
+├── docs/screenshots/       # Images used in this README
 │
 ├── requirements.txt
+├── .env                    # Secrets (never commit)
 ├── .gitignore
 └── README.md
 ```
@@ -242,119 +379,105 @@ Inventro/
 ### Prerequisites
 
 - Python 3.10+
-- Git
-- Camera module or compatible camera input
-- Digital weighing scale interface (for hardware functionality)
+- MySQL Server (XAMPP works for local development)
+- A **Google Gemini API key** from [Google AI Studio](https://aistudio.google.com/)
+- ESP32-CAM and scale hardware (optional; the web app runs without it)
 
-### 1. Clone the Repository
+### 1. Clone
 
 ```bash
 git clone https://github.com/YOUR-USERNAME/Inventro.git
-```
-
-```bash
 cd Inventro
 ```
 
-### 2. Create a Virtual Environment
+### 2. Virtual environment
 
 ```bash
 python -m venv .venv
+.venv\Scripts\activate        # Windows
+source .venv/bin/activate     # Linux / macOS
 ```
 
-**Windows:**
-
-```bash
-.venv\Scripts\activate
-```
-
-**Linux / macOS:**
-
-```bash
-source .venv/bin/activate
-```
-
-### 3. Install Dependencies
+### 3. Install dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### 4. Configure the Application
+### 4. Configure environment variables
 
-Configure the database connection, camera communication, weighing scale interface, and other required settings according to your local environment.
+Create a `.env` file in the project root:
 
-### 5. Launch Inventro
+```env
+SECRET_KEY=your_long_random_secret
+DATABASE_URL=mysql+pymysql://root:@localhost:3306/inventro_db
+UPI_ID=yourshop@upi
+GEMINI_API_KEY=your_gemini_api_key
+# DB_SSL_CA=path/to/ca.pem      # only for SSL cloud databases
+```
+
+| Variable | Purpose |
+|---|---|
+| `SECRET_KEY` | Flask session secret (**required**; the app will not start without it) |
+| `DATABASE_URL` | SQLAlchemy URL; defaults to local XAMPP MySQL `inventro_db` |
+| `UPI_ID` | Shop UPI ID used in dynamic payment QR codes |
+| `GEMINI_API_KEY` | Powers Inventro AI (read in `ai_service.py`) |
+| `DB_SSL_CA` | Optional CA certificate for cloud MySQL |
+
+> ⚠️ Never commit `.env` or API keys. Make sure `.env` is in `.gitignore`.
+
+### 5. Create the database and run
+
+Create an empty MySQL database named `inventro_db`, then:
 
 ```bash
 python app.py
 ```
 
-Open the local web address displayed by Flask in your browser.
+Tables are created automatically on first run. Open the Flask address in your browser, sign up, add stock, and click the chat button to talk to **Inventro AI**.
 
 ---
 
-## Core Modules
+## API Reference
 
-| Module | Description |
-|---|---|
-| Camera Receiver | Receives camera data and processes product recognition |
-| Scale Receiver | Captures and processes real-time weight measurements |
-| Decision Engine | Combines detection and scale data to determine billing actions |
-| Billing System | Calculates totals and manages active bills |
-| Inventory System | Maintains stock information and updates inventory |
-| UPI Payment | Generates QR codes for payment |
-| Khata System | Manages customer credit and outstanding dues |
-| Analytics Dashboard | Displays sales and inventory insights |
+| Route | Method | Description |
+|---|---|---|
+| `/api/chat` | POST | **Inventro AI.** Body: `{ "message": "..." }`. Returns `{ "answer": "...", "chart": {...}? }` |
+| `/bill/status` | GET | Current open bill (polled by the dashboard) |
+| `/bill/new` | POST | Open a new bill |
+| `/bill/item/<id>/remove` | POST | Remove an item from the open bill |
+| `/bill/qr` | GET | UPI QR for the open bill |
+| `/bill/generate` | POST | Finalise bill, deduct stock, record transactions |
+| `/bill/cancel` | POST | Cancel the open bill |
+| `/bill/<id>/pdf` | GET | Download the bill as PDF |
+| `/customers/search` | GET | Search Udhari customers |
+| `/udhari` | GET | Udhari ledger |
+| `/udhari/<id>/pay` | POST | Record an Udhari payment |
+| `/stock` | GET, POST | Inventory management |
+| `/analytics` | GET | Daily sales analytics |
 
 ---
 
 ## Our Vision
 
-We envision a future where every local retailer — from a small neighborhood kirana shop to a growing retail business — has access to intelligent technology without complicated infrastructure or expensive enterprise software.
-
-Inventro aims to bring the power of automation, artificial intelligence, and data-driven decision-making to the backbone of India's retail ecosystem.
+We envision a future where every local retailer, from a neighbourhood kirana shop to a growing retail business, has access to intelligent technology without complicated infrastructure or expensive enterprise software.
 
 **Technology should empower local businesses, not replace the people behind them.**
 
----
-
 ## Future Roadmap
 
-- [ ] Improved product recognition accuracy
-- [ ] Multi-product automated checkout
-- [ ] Real-time inventory alerts
+- [x] Camera + scale based automatic billing
+- [x] Inventro AI assistant with Gemini tool calling and chart responses
+- [x] Udhari Khata with WhatsApp reminders and PDF bills
+- [ ] Dedicated profit-margin tool for Inventro AI (margin % per product)
+- [ ] Voice questions in Hindi / Marathi for Inventro AI
+- [ ] Proactive AI alerts (low stock, slow-moving items, overdue Udhari)
+- [ ] AI-powered demand forecasting and discount suggestions
+- [ ] Improved recognition accuracy and multi-product checkout
 - [ ] Product expiry tracking
-- [ ] Smart product recommendations
-- [ ] Customer purchase insights
-- [ ] WhatsApp-based sales reports
+- [ ] WhatsApp-based daily sales reports
 - [ ] Retailer-friendly mobile dashboard
-- [ ] Cloud synchronization and multi-store management
-- [ ] AI-powered demand forecasting
-- [ ] Intelligent discount and promotion suggestions
-- [ ] FMCG insights and analytics ecosystem
-
----
-
-## The Problem We Solve
-
-| Traditional Retail | Inventro |
-|---|---|
-| Manual product entry | Camera-assisted recognition |
-| Manual weighing and calculation | Automated weight processing |
-| Handwritten stock records | Digital inventory tracking |
-| Manual bill calculation | Smart billing |
-| Difficult sales tracking | Analytics dashboard |
-| Manual credit records | Digital Khata management |
-| Limited business insights | Data-driven decisions |
-
----
-
-## Built With Innovation
-
-Inventro is developed as an engineering project exploring the integration of **Artificial Intelligence, Embedded Systems, IoT, Web Development, and Retail Automation** into a practical real-world solution.
-
-We are building toward a smarter retail ecosystem that makes technology accessible, practical, and valuable for India's local businesses.
+- [ ] Cloud sync and multi-store management
 
 ---
 
@@ -367,3 +490,9 @@ We are building toward a smarter retail ecosystem that makes technology accessib
 **Built for the shops that power everyday India.**
 
 </div>
+<img width="1932" height="2576" alt="hardware" src="https://github.com/user-attachments/assets/fb877a98-734a-4c36-beb4-bb8d3f10d21b" />
+<img width="618" height="642" alt="ai-chart" src="https://github.com/user-attachments/assets/b3c83716-5a7a-478f-9494-08f177cabac8" />
+<img width="1262" height="702" alt="dashboard" src="https://github.com/user-attachments/assets/df21162b-d9f2-4404-a6a0-18018f2fb9ec" />
+<img width="610" height="633" alt="ai-margin" src="https://github.com/user-attachments/assets/b7d4bef7-7ca5-4027-bd40-6140e1a07243" />
+<img width="1217" height="542" alt="udhari" src="https://github.com/user-attachments/assets/3900f3ad-c663-4f4d-85b9-e8274c374cd4" />
+<img width="1191" height="626" alt="analytics" src="https://github.com/user-attachments/assets/8a8fa149-2e02-497b-b0ca-f4f6744b7894" />
